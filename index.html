@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Ketahanan Pangan Yon TP 908/P</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #eef2f6; color: #0f172a; padding-bottom: 32px; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    #login-box {
+      max-width: 360px;
+      margin: 70px auto;
+      background: #fff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    }
+    #login-box label { display: block; font-size: 13px; font-weight: bold; margin-top: 8px; }
+    #login-box input, #login-box button {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 5px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 15px;
+    }
+
+    button {
+      background: #1e3a2f;
+      color: #fff;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary { background: #475569; }
+    button.outline { background: #e2e8f0; color: #0f172a; }
+    button.excel { background: #15803d; }
+    button.btn-edit {
+      background: #0284c7;
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 5px;
+      margin-right: 4px;
+    }
+    button.btn-del {
+      background: #dc2626;
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+    button.btn-save-regu {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      background: #1e3a2f;
+      font-size: 14px;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .err { color: #dc2626; font-size: 13px; font-weight: bold; margin: 4px 0 8px; }
+
+    /* Header */
+    header {
+      background: #1e3a2f;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header button { width: auto; margin: 0; padding: 8px 14px; font-size: 13px; }
+
+    /* Baris Hari, Tanggal & Pemberitahuan Sinkronisasi Otomatis */
+    .date-bar {
+      max-width: 1540px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      overflow-x: auto;
+    }
+    .date-bar-inner {
+      min-width: 960px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.05);
+    }
+    .date-info { font-size: 14px; white-space: nowrap; }
+    .date-info b { color: #1e3a2f; }
+
+    .sync-notif {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: bold;
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fde047;
+      white-space: nowrap;
+    }
+    .sync-notif.ok {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+    .sync-notif.err-sync {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fca5a5;
+    }
+
+    .date-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      position: relative;
+      white-space: nowrap;
+    }
+    .date-input-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .date-input-box input[type="text"] {
+      width: 126px;
+      padding: 7px 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 14px;
+      text-align: center;
+      background: #fff;
+    }
+    .btn-cal {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 7px 10px !important;
+      font-size: 14px !important;
+      line-height: 1;
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border: 1px solid #94a3b8 !important;
+    }
+    .native-date-hidden {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+    }
+
+    /* Container Utama: Seragam 3 Kolom di PC, Android, dan iOS */
+    .container {
+      max-width: 1540px;
+      margin: 14px auto 18px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(380px, 1fr));
+      gap: 18px;
+      align-items: start;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .box {
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,.07);
+      min-width: 380px;
+    }
+    .box h3 {
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #cbd5e1;
+      font-size: 18px;
+      color: #1e3a2f;
+    }
+
+    /* Kartu Tiap Regu */
+    .regu-card {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      background: #f8fafc;
+      transition: box-shadow .2s, border-color .2s;
+    }
+    .regu-card:last-child { margin-bottom: 0; }
+    .regu-card.highlight-koreksi {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, .22);
+    }
+
+    .regu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .regu-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #0f172a;
+    }
+    .pop-edit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #1e3a2f;
+    }
+    .pop-edit input {
+      width: 82px;
+      padding: 5px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: right;
+      background: #fff;
+    }
+
+    .akum-strip {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      color: #334155;
+    }
+
+    /* Header Kolom Merah (Input) & Biru (Biaya/Harga) */
+    .col-legend {
+      display: grid;
+      grid-template-columns: 112px 1fr 122px;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      padding: 0 2px;
+    }
+    .tag-red { color: #b91c1c; }
+    .tag-blue { color: #0369a1; }
+
+    /* Baris Input Sejajar */
+    .field-row {
+      display: grid;
+      grid-template-columns: 112px 1fr 122px;
+      gap: 8px;
+      align-items: start;
+      margin-bottom: 8px;
+    }
+    .field-label {
+      font-size: 13px;
+      font-weight: bold;
+      color: #334155;
+      padding-top: 9px;
+    }
+    .input-col-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Kotak Input Merah + Running Text di Dalam Kotak */
+    .red-box-slot {
+      position: relative;
+      width: 100%;
+      border: 1.5px solid #fca5a5;
+      background: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .red-box-slot:focus-within {
+      border-color: #dc2626;
+    }
+    .inp-red {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 8px 9px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #0f172a;
+    }
+    .inp-red:focus { outline: none; }
+
+    .inside-marquee {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      align-items: center;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 0 6px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .inside-marquee span {
+      display: inline-block;
+      padding-left: 100%;
+      animation: jalanDiDalamLoop 7.5s linear infinite;
+    }
+    @keyframes jalanDiDalamLoop {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .inp-blue {
+      width: 100%;
+      padding: 8px 9px;
+      border: 1.5px solid #7dd3fc;
+      background: #f0f9ff;
+      border-radius: 6px;
+      font-size: 14px;
+      text-align: right;
+    }
+    .inp-blue:focus { outline: none; border-color: #0284c7; background: #fff; }
+
+    /* Pengingat Timbangan 2 Minggu Lalu, Jumlah Input 1-1 & Total Nilai Bobot */
+    .prev-weight-badge {
+      font-size: 11px;
+      font-weight: bold;
+      color: #1e3a2f;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      padding: 5px 7px;
+      border-radius: 5px;
+      line-height: 1.35;
+    }
+    .sum-bobot-badge {
+      font-size: 11px;
+      font-weight: bold;
+      color: #7f1d1d;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 4px 7px;
+      border-radius: 5px;
+      line-height: 1.3;
+    }
+    .calc-nilai-badge {
+      font-size: 11px;
+      font-weight: bold;
+      color: #0369a1;
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      padding: 4px 6px;
+      border-radius: 5px;
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    /* Kotak Keseimbangan Biaya Nominal (UNTUNG / SEIMBANG / RUGI) */
+    .balance-box {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e2e8f0;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .balance-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: bold;
+      letter-spacing: .3px;
+    }
+    .bal-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .bal-ok .status-pill { background: #16a34a; color: #fff; }
+    .bal-warn { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+    .bal-warn .status-pill { background: #ca8a04; color: #fff; }
+    .bal-over { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .bal-over .status-pill { background: #dc2626; color: #fff; }
+
+    /* Bagian Bawah: Riwayat Harian & Rekap Hasil + Excel */
+    .full-box {
+      grid-column: 1 / -1;
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,.07);
+      min-width: 1220px;
+    }
+    .bottom-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .bottom-head h3 { margin: 0; font-size: 18px; color: #1e3a2f; }
+    .sub-head {
+      margin-top: 22px;
+      border-top: 2px solid #cbd5e1;
+      padding-top: 16px;
+    }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    th { background: #1e3a2f; color: #fff; }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    /* Navigasi HP dimatikan agar tampilan PC, Android, dan iOS sama */
+    #hp-nav { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- HALAMAN LOGIN -->
+  <div id="login-box">
+    <h2 style="margin:0 0 6px; text-align:center;">Login Yon TP 908/P</h2>
+    <p style="margin:0 0 14px; text-align:center; font-size:13px; color:#475569;">User: <b>admin</b> | Pass: <b>1234</b></p>
+
+    <form id="form-login">
+      <label for="inp-user">Username</label>
+      <input type="text" id="inp-user" autocomplete="username" required />
+
+      <label for="inp-pass">Password</label>
+      <input type="password" id="inp-pass" autocomplete="current-password" required />
+
+      <div id="login-err" class="err hidden">Username atau password salah!</div>
+
+      <button type="submit" style="width:100%;">Masuk</button>
+      <button type="button" class="outline" style="width:100%;" onclick="isiDemo()">Isi Otomatis (admin / 1234)</button>
+    </form>
+  </div>
+
+  <!-- HALAMAN UTAMA APLIKASI -->
+  <div id="app" class="hidden">
+    <header>
+      <div><strong>MONITORING PETERNAKAN & PERIKANAN YON TP 908/P</strong></div>
+      <button type="button" onclick="logout()">Keluar</button>
+    </header>
+
+    <!-- HARI & TANGGAL AKTIF + PEMBERITAHUAN SINKRONISASI OTOMATIS -->
+    <div class="date-bar">
+      <div class="date-bar-inner">
+        <div class="date-info">
+          Hari & Tanggal Input Aktif: <b id="teks-hari-tanggal">-</b>
+        </div>
+
+        <div id="sync-notif" class="sync-notif">⏳ Menyinkronkan data...</div>
+
+        <div class="date-picker-wrap">
+          <label for="tgl-aktif">Ganti Tanggal:</label>
+          <div class="date-input-box">
+            <input type="text" id="tgl-aktif" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" />
+            <button type="button" class="btn-cal" title="Pilih dari kalender" onclick="bukaKalender()">📅</button>
+            <input type="date" id="tgl-kalender" class="native-date-hidden" tabindex="-1" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- KOLOM 1: PETERNAKAN -->
+      <section class="box page aktif" data-p="1">
+        <h3>1. Pleton Peternakan</h3>
+        <div id="list-ternak"></div>
+      </section>
+
+      <!-- KOLOM 2: UNGGAS -->
+      <section class="box page" data-p="2">
+        <h3>2. Pleton Unggas</h3>
+        <div id="list-unggas"></div>
+      </section>
+
+      <!-- KOLOM 3: PERIKANAN -->
+      <section class="box page" data-p="3">
+        <h3>3. Pleton Perikanan</h3>
+        <div id="list-ikan"></div>
+      </section>
+
+      <!-- BAGIAN BAWAH: RIWAYAT HARIAN & REKAP HASIL + EXCEL -->
+      <section class="full-box page" id="bagian-bawah" data-p="4">
+        <div class="bottom-head">
+          <h3>4. Riwayat Input Harian (Bisa Dihapus Jika Salah Input)</h3>
+          <button type="button" class="excel" onclick="exportExcel()">Download File Excel (.xlsx)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Hari / Tanggal</th>
+                <th>Pleton</th>
+                <th>Regu</th>
+                <th>Jumlah</th>
+                <th>Pakan (Campuran)</th>
+                <th>Biaya Pakan</th>
+                <th>Kandang/Kolam</th>
+                <th>Biaya Tempat</th>
+                <th>Perawatan & Sakit</th>
+                <th>Biaya Rawat</th>
+                <th>Biaya Tambahan</th>
+                <th>Hasil (kg)</th>
+                <th>Harga/kg</th>
+                <th>Total Nilai Bobot</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-riwayat"></tbody>
+          </table>
+        </div>
+
+        <div class="bottom-head sub-head">
+          <h3>Riwayat & Rekap Hasil + Keseimbangan Biaya</h3>
+          <button type="button" class="excel" onclick="exportExcel()">Download File Excel (.xlsx)</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Pleton</th>
+                <th>Regu</th>
+                <th>Jumlah</th>
+                <th>Akumulasi Pakan</th>
+                <th>Total Biaya Pakan</th>
+                <th>Biaya Perawatan</th>
+                <th>Biaya Tambahan</th>
+                <th>Biaya Kandang & Rawat</th>
+                <th>Total Pengeluaran</th>
+                <th>Timbangan 2 Minggu Lalu</th>
+                <th>Bobot Sekarang</th>
+                <th>Selisih Bobot</th>
+                <th>Total Nilai Bobot</th>
+                <th>Status Keseimbangan</th>
+                <th>Keuntungan / Kerugian</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rekap"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div id="hp-nav">
+      <button type="button" id="btn-prev" class="secondary" onclick="pindahPage(-1)" disabled>Sebelumnya</button>
+      <button type="button" id="btn-next" onclick="pindahPage(1)">Selanjutnya</button>
+    </div>
+  </div>
+
+  <script>
+    const MASTER_REGU = [
+      { id: "sapi", pleton: "Pleton Peternakan", regu: "Regu Sapi", jumlahDefault: 13, pageHP: 1 },
+      { id: "kambing", pleton: "Pleton Peternakan", regu: "Regu Kambing dan Domba", jumlahDefault: 40, pageHP: 1 },
+      { id: "bebek", pleton: "Pleton Unggas", regu: "Regu Bebek", jumlahDefault: 362, pageHP: 2 },
+      { id: "ayam", pleton: "Pleton Unggas", regu: "Regu Ayam Petelur", jumlahDefault: 576, pageHP: 2 },
+      { id: "lele", pleton: "Pleton Perikanan", regu: "Regu Lele", jumlahDefault: 8450, pageHP: 3 },
+      { id: "nila", pleton: "Pleton Perikanan", regu: "Regu Nila", jumlahDefault: 122, pageHP: 3 },
+      { id: "mas", pleton: "Pleton Perikanan", regu: "Regu Ikan Mas", jumlahDefault: 1005, pageHP: 3 }
+    ];
+
+    const STORAGE_KEY = "dataYonTP908PLogV17";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbywXEWwg7hMRIuyrV79eHsoQuXFW3N7hZfkEsTv3Ml7MqpI90OQ3lMIJEZjkcEGoQIs/exec";
+
+    let stateApp = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      populasi: {
+        sapi: 13, kambing: 40, bebek: 362, ayam: 576, lele: 8450, nila: 122, mas: 1005
+      },
+      riwayat: []
+    };
+
+    let pageAktif = 1;
+    let koreksiTargetIdLog = null;
+
+    function setSyncNotif(teks, tipe = "loading") {
+      const el = document.getElementById("sync-notif");
+      if (!el) return;
+      el.textContent = teks;
+      el.classList.remove("ok", "err-sync");
+      if (tipe === "ok") el.classList.add("ok");
+      if (tipe === "err") el.classList.add("err-sync");
+    }
+
+    async function simpanKeStorageDanCloud() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stateApp));
+      if (!GOOGLE_SCRIPT_URL) {
+        setSyncNotif("Data tersimpan di perangkat ini", "ok");
+        return;
+      }
+      try {
+        setSyncNotif("⏳ Menyinkronkan perubahan...", "loading");
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "saveAll", payload: stateApp })
+        });
+        const teks = await res.text();
+        const hasil = JSON.parse(teks);
+        if (hasil && hasil.ok) {
+          setSyncNotif("✅ Data sudah tersinkronisasi (PC, Android & iOS sama)", "ok");
+        } else {
+          setSyncNotif("⚠️ Gagal simpan: " + (hasil && hasil.error ? hasil.error : teks.slice(0, 80)), "err");
+        }
+      } catch (err) {
+        setSyncNotif("⚠️ Gagal sinkron cloud — tersimpan lokal", "err");
+      }
+    }
+
+    async function sinkronOtomatisSaatMasuk() {
+      if (!GOOGLE_SCRIPT_URL) {
+        setSyncNotif("Data tersimpan di perangkat ini", "ok");
+        return;
+      }
+      try {
+        setSyncNotif("⏳ Menyinkronkan data otomatis...", "loading");
+        const urlGet = GOOGLE_SCRIPT_URL + (GOOGLE_SCRIPT_URL.includes("?") ? "&" : "?") + "action=getAll&t=" + Date.now();
+        const res = await fetch(urlGet);
+        const teks = await res.text();
+        const json = JSON.parse(teks);
+
+        const adaPopulasi = json && json.payload && json.payload.populasi && Object.keys(json.payload.populasi).length > 0;
+        const adaRiwayat = json && json.payload && Array.isArray(json.payload.riwayat) && json.payload.riwayat.length > 0;
+
+        if (json && json.ok && (adaPopulasi || adaRiwayat)) {
+          stateApp = json.payload;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stateApp));
+          renderSemua();
+          setSyncNotif("✅ Data sudah tersinkronisasi (PC, Android & iOS sama)", "ok");
+        } else {
+          await simpanKeStorageDanCloud();
+        }
+      } catch (err) {
+        setSyncNotif("⚠️ Belum terhubung cloud — memakai data lokal", "err");
+      }
+    }
+
+    function tanggalHariIniISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function isoKeDDMMYYYY(isoDate) {
+      if (!isoDate) return "";
+      const parts = isoDate.split("-");
+      if (parts.length !== 3) return isoDate;
+      const [y, m, d] = parts;
+      return `${d}/${m}/${y}`;
+    }
+
+    function ddMMyyyyKeISO(str) {
+      const m = (str || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) return null;
+      const d = Number(m[1]);
+      const mo = Number(m[2]);
+      const y = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900 || y > 2100) return null;
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+      return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function selisihHariISO(isoAwal, isoAkhir) {
+      const [y1, m1, d1] = isoAwal.split("-").map(Number);
+      const [y2, m2, d2] = isoAkhir.split("-").map(Number);
+      const t1 = Date.UTC(y1, m1 - 1, d1);
+      const t2 = Date.UTC(y2, m2 - 1, d2);
+      return Math.round((t2 - t1) / 86400000);
+    }
+
+    function formatTglAngka(isoDate) {
+      if (!isoDate) return "-";
+      return isoKeDDMMYYYY(isoDate);
+    }
+
+    function formatHariTanggal(isoDate) {
+      if (!isoDate) return "-";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const hari = dt.toLocaleDateString("id-ID", { weekday: "long" });
+      return `${hari}, ${formatTglAngka(isoDate)}`;
+    }
+
+    function getTanggalAktifISO() {
+      const raw = document.getElementById("tgl-aktif").value;
+      return ddMMyyyyKeISO(raw) || tanggalHariIniISO();
+    }
+
+    function updateTeksTanggal() {
+      const iso = getTanggalAktifISO();
+      document.getElementById("teks-hari-tanggal").textContent = formatHariTanggal(iso);
+      const calEl = document.getElementById("tgl-kalender");
+      if (calEl && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        calEl.value = iso;
+      }
+    }
+
+    function bukaKalender() {
+      const calEl = document.getElementById("tgl-kalender");
+      if (!calEl) return;
+      if (typeof calEl.showPicker === "function") {
+        calEl.showPicker();
+      } else {
+        calEl.focus();
+        calEl.click();
+      }
+    }
+
+    function formatRp(n) {
+      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
+    function parseDaftarBobot(val) {
+      const raw = (val || "").toString().trim();
+      if (!raw) return { items: [], totalKg: 0, count: 0 };
+
+      const parts = raw.split(/[;|\n]+/);
+      const items = [];
+
+      parts.forEach(part => {
+        const trimmed = part.trim();
+        if (!trimmed) return;
+        const commaMatches = trimmed.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:,\s*(\d+(?:[.,]\d+)?)\s*)+\s*$/);
+        if (commaMatches) {
+          trimmed.split(",").forEach(token => {
+            const num = parseFloat(token.trim().replace(",", "."));
+            if (!isNaN(num) && num >= 0) items.push(num);
+          });
+        } else {
+          const numMatches = trimmed.match(/\d+(?:[.,]\d+)?/g) || [];
+          numMatches.forEach(token => {
+            const num = parseFloat(token.replace(",", "."));
+            if (!isNaN(num) && num >= 0) items.push(num);
+          });
+        }
+      });
+
+      const totalKg = +items.reduce((acc, n) => acc + n, 0).toFixed(2);
+      return { items, totalKg, count: items.length };
+    }
+
+    function ekstrakTotalKgPakan(teks) {
+      const bersih = (teks || "").toString().replace(",", ".");
+      const matches = bersih.match(/\d+(?:\.\d+)?/g);
+      if (!matches) return 0;
+      const total = matches.reduce((sum, numStr) => sum + parseFloat(numStr), 0);
+      return isNaN(total) ? 0 : +total.toFixed(2);
+    }
+
+    function hitungNilaiTotalBobot(bobotKg, hargaPerKg, nilaiBobotTersimpan) {
+      if (bobotKg > 0 && hargaPerKg > 0) {
+        return Math.round(bobotKg * hargaPerKg);
+      }
+      return Number(nilaiBobotTersimpan) || 0;
+    }
+
+    function hitungRingkasanRegu(reguId) {
+      const logRegu = stateApp.riwayat.filter(item => item.reguId === reguId);
+
+      let totalPakanKg = 0;
+      let totalBiayaPakan = 0;
+      let totalBiayaTempat = 0;
+      let totalBiayaRawat = 0;
+      let totalBiayaTambahan = 0;
+
+      const timbanganList = [];
+
+      logRegu.forEach((item, orderIdx) => {
+        totalPakanKg += item.pakanKg || 0;
+        totalBiayaPakan += item.biayaPakan || 0;
+        totalBiayaTempat += item.biayaTempat || 0;
+        totalBiayaRawat += item.biayaRawat || 0;
+        totalBiayaTambahan += item.biayaTambahan || 0;
+
+        if (item.bobotKg > 0) {
+          const hargaPerKg = Number(item.hargaPerKg) || 0;
+          const totalNilai = hitungNilaiTotalBobot(item.bobotKg, hargaPerKg, item.nilaiBobot);
+          timbanganList.push({
+            idLog: item.idLog,
+            orderIdx,
+            bobot: item.bobotKg,
+            hargaPerKg,
+            nilaiBobot: totalNilai,
+            tanggal: item.tanggal,
+            labelTanggal: formatTglAngka(item.tanggal)
+          });
+        }
+      });
+
+      timbanganList.sort((a, b) => {
+        if (a.tanggal !== b.tanggal) return a.tanggal.localeCompare(b.tanggal);
+        return a.orderIdx - b.orderIdx;
+      });
+
+      const timbanganTerakhir = timbanganList.length > 0 ? timbanganList[timbanganList.length - 1] : null;
+      const bobotSekarang = timbanganTerakhir ? timbanganTerakhir.bobot : 0;
+      const nilaiBobotSekarang = timbanganTerakhir ? timbanganTerakhir.nilaiBobot : 0;
+
+      let dataPembanding = null;
+      let modePembanding = "none";
+
+      if (timbanganList.length >= 2) {
+        const kandidat2Minggu = timbanganList
+          .slice(0, -1)
+          .filter(t => selisihHariISO(t.tanggal, timbanganTerakhir.tanggal) >= 14);
+
+        if (kandidat2Minggu.length > 0) {
+          dataPembanding = kandidat2Minggu[kandidat2Minggu.length - 1];
+          modePembanding = "2minggu";
+        } else {
+          dataPembanding = timbanganList[timbanganList.length - 2];
+          modePembanding = "sebelumnya";
+        }
+      } else if (timbanganList.length === 1) {
+        dataPembanding = timbanganList[0];
+        modePembanding = "awal";
+      }
+
+      const bobot2MingguLalu = dataPembanding ? dataPembanding.bobot : 0;
+      const tgl2MingguLalu = dataPembanding ? dataPembanding.labelTanggal : "Belum ada";
+
+      const selisihBobot = (timbanganList.length >= 2 && dataPembanding)
+        ? +(bobotSekarang - bobot2MingguLalu).toFixed(2)
+        : 0;
+
+      const totalPengeluaran = totalBiayaPakan + totalBiayaTempat + totalBiayaRawat + totalBiayaTambahan;
+      const selisihNominal = nilaiBobotSekarang - totalPengeluaran;
+
+      let labelStatus = "SEIMBANG";
+      let nominalKeuntunganKerugian = formatRp(0);
+      let detailNominal = `Biaya Tambahan: ${formatRp(totalBiayaTambahan)} | Total Biaya: ${formatRp(totalPengeluaran)} | Nilai Bobot: ${formatRp(nilaiBobotSekarang)} | Keuntungan: ${formatRp(0)}`;
+      let kelasKeseimbangan = "bal-warn";
+
+      if (totalPengeluaran === 0 && nilaiBobotSekarang === 0) {
+        labelStatus = "SEIMBANG";
+        nominalKeuntunganKerugian = formatRp(0);
+        detailNominal = `Biaya Tambahan: ${formatRp(0)} | Total Biaya: ${formatRp(0)} | Nilai Bobot: ${formatRp(0)} | Keuntungan: ${formatRp(0)}`;
+        kelasKeseimbangan = "bal-warn";
+      } else if (selisihNominal > 0) {
+        labelStatus = "UNTUNG";
+        nominalKeuntunganKerugian = `Untung ${formatRp(selisihNominal)}`;
+        detailNominal = `Biaya Tambahan: ${formatRp(totalBiayaTambahan)} | Total Biaya: ${formatRp(totalPengeluaran)} | Nilai Bobot: ${formatRp(nilaiBobotSekarang)} | Keuntungan: ${formatRp(selisihNominal)}`;
+        kelasKeseimbangan = "bal-ok";
+      } else if (selisihNominal < 0) {
+        const nominalRugi = Math.abs(selisihNominal);
+        labelStatus = "RUGI";
+        nominalKeuntunganKerugian = `Rugi ${formatRp(nominalRugi)}`;
+        detailNominal = `Biaya Tambahan: ${formatRp(totalBiayaTambahan)} | Total Biaya: ${formatRp(totalPengeluaran)} | Nilai Bobot: ${formatRp(nilaiBobotSekarang)} | Kerugian: ${formatRp(nominalRugi)}`;
+        kelasKeseimbangan = "bal-over";
+      } else {
+        labelStatus = "SEIMBANG";
+        nominalKeuntunganKerugian = formatRp(0);
+        detailNominal = `Biaya Tambahan: ${formatRp(totalBiayaTambahan)} | Total Biaya: ${formatRp(totalPengeluaran)} | Nilai Bobot: ${formatRp(nilaiBobotSekarang)} | Keuntungan: ${formatRp(0)}`;
+        kelasKeseimbangan = "bal-warn";
+      }
+
+      return {
+        totalPakanKg: +totalPakanKg.toFixed(2),
+        totalBiayaPakan,
+        totalBiayaTempat,
+        totalBiayaRawat,
+        totalBiayaTambahan,
+        totalPengeluaran,
+        nilaiBobotSekarang,
+        timbanganTerakhir,
+        bobotSekarang,
+        bobot2MingguLalu,
+        tgl2MingguLalu,
+        modePembanding,
+        adaPembanding2Titik: timbanganList.length >= 2,
+        selisihBobot,
+        labelStatus,
+        selisihNominal,
+        nominalKeuntunganKerugian,
+        detailNominal,
+        kelasKeseimbangan
+      };
+    }
+
+    function updatePreviewNilaiBobot(reguId) {
+      const parsed = parseDaftarBobot(document.getElementById(`hasil-${reguId}`)?.value);
+      const bobotKg = parsed.totalKg;
+      const jumlahRegu = Number(document.getElementById(`jml-${reguId}`)?.value) || 0;
+      const hargaPerKg = Number(document.getElementById(`nhasil-${reguId}`)?.value) || 0;
+
+      const sumEl = document.getElementById(`sum-bobot-${reguId}`);
+      if (sumEl) {
+        const infoCount = jumlahRegu > 0 ? `${parsed.count}/${jumlahRegu} data` : `${parsed.count} data`;
+        sumEl.textContent = `Akumulasi Bobot: ${bobotKg} kg (${infoCount})`;
+      }
+
+      const badgeEl = document.getElementById(`calc-nilai-${reguId}`);
+      if (!badgeEl) return;
+
+      if (bobotKg > 0 && hargaPerKg > 0) {
+        const total = Math.round(bobotKg * hargaPerKg);
+        badgeEl.textContent = `Total: ${formatRp(total)}`;
+      } else if (hargaPerKg > 0) {
+        badgeEl.textContent = `${formatRp(hargaPerKg)} / kg`;
+      } else {
+        badgeEl.textContent = `Total: Rp 0`;
+      }
+    }
+
+    function sinkronRunningTextInput() {
+      document.querySelectorAll(".red-box-slot").forEach(slot => {
+        const inp = slot.querySelector(".inp-red");
+        if (!inp) return;
+        slot.classList.toggle("has-value", inp.value.trim().length > 0);
+      });
+    }
+
+    function isiDemo() {
+      document.getElementById("inp-user").value = "admin";
+      document.getElementById("inp-pass").value = "1234";
+      document.getElementById("login-err").classList.add("hidden");
+    }
+
+    document.getElementById("form-login").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const u = document.getElementById("inp-user").value.trim();
+      const p = document.getElementById("inp-pass").value.trim();
+
+      if (u === "admin" && p === "1234") {
+        document.getElementById("login-err").classList.add("hidden");
+        document.getElementById("login-box").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        renderSemua();
+        updatePageHP();
+        await sinkronOtomatisSaatMasuk();
+      } else {
+        document.getElementById("login-err").classList.remove("hidden");
+      }
+    });
+
+    function logout() {
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("login-box").classList.remove("hidden");
+      document.getElementById("inp-pass").value = "";
+    }
+
+    function pindahPage(arah) {
+      pageAktif += arah;
+      if (pageAktif < 1) pageAktif = 1;
+      if (pageAktif > 4) pageAktif = 4;
+      updatePageHP();
+    }
+
+    function updatePageHP() {
+      document.querySelectorAll(".container > .page").forEach(el => {
+        el.classList.add("aktif");
+      });
+    }
+
+    function renderSemua() {
+      const ternakEl = document.getElementById("list-ternak");
+      const unggasEl = document.getElementById("list-unggas");
+      const ikanEl = document.getElementById("list-ikan");
+      const tbodyRiwayat = document.getElementById("tbody-riwayat");
+      const tbodyRekap = document.getElementById("tbody-rekap");
+
+      ternakEl.innerHTML = "";
+      unggasEl.innerHTML = "";
+      ikanEl.innerHTML = "";
+      tbodyRiwayat.innerHTML = "";
+      tbodyRekap.innerHTML = "";
+
+      MASTER_REGU.forEach((m, idx) => {
+        const jml = stateApp.populasi[m.id] ?? m.jumlahDefault;
+        const r = hitungRingkasanRegu(m.id);
+
+        let teksKotakHijau = "Riwayat Timbangan: Belum ada data timbangan";
+        if (r.modePembanding === "2minggu") {
+          const tanda = r.selisihBobot >= 0 ? `+${r.selisihBobot}` : `${r.selisihBobot}`;
+          teksKotakHijau = `2 Minggu Lalu (${r.tgl2MingguLalu}): ${r.bobot2MingguLalu} kg • Selisih: ${tanda} kg`;
+        } else if (r.modePembanding === "sebelumnya") {
+          const tanda = r.selisihBobot >= 0 ? `+${r.selisihBobot}` : `${r.selisihBobot}`;
+          teksKotakHijau = `Timbangan Sebelumnya (${r.tgl2MingguLalu}): ${r.bobot2MingguLalu} kg • Selisih: ${tanda} kg`;
+        } else if (r.modePembanding === "awal") {
+          teksKotakHijau = `Timbangan Tercatat (${r.tgl2MingguLalu}): ${r.bobot2MingguLalu} kg (Acuan awal hasil)`;
+        }
+
+        const teksSelisih = r.adaPembanding2Titik
+          ? (r.selisihBobot >= 0 ? `+${r.selisihBobot} kg` : `${r.selisihBobot} kg`)
+          : "-";
+
+        const kartuHTML = `
+          <div class="regu-card" id="card-${m.id}">
+            <div class="regu-header">
+              <span class="regu-title">${m.regu}</span>
+              <div class="pop-edit">
+                <span>Jumlah:</span>
+                <input type="number" class="inp-jumlah-regu" id="jml-${m.id}" data-regu="${m.id}" value="${jml}" min="0" />
+              </div>
+            </div>
+
+            <div class="akum-strip">
+              <span>Total Pakan: <b>${r.totalPakanKg} kg</b></span>
+              <span>Total Biaya: <b>${formatRp(r.totalPengeluaran)}</b></span>
+              <span>Bobot Terakhir: <b>${r.bobotSekarang > 0 ? r.bobotSekarang + " kg" : "-"}</b></span>
+            </div>
+
+            <div class="col-legend">
+              <span>Bagian</span>
+              <span class="tag-red">Input Data / Bobot</span>
+              <span class="tag-blue" style="text-align:right;">Biaya / Harga per kg</span>
+            </div>
+
+            <div class="field-row">
+              <div class="field-label">Pakan</div>
+              <div class="input-col-wrap">
+                <div class="red-box-slot has-marquee">
+                  <div class="inside-marquee"><span>Contoh: rumput 25kg + konsentrat 5kg</span></div>
+                  <input type="text" class="inp-red" id="pakan-${m.id}" placeholder="Contoh: rumput 25kg" />
+                </div>
+              </div>
+              <input type="number" class="inp-blue" id="bpakan-${m.id}" placeholder="Rp Pakan" min="0" />
+            </div>
+
+            <div class="field-row">
+              <div class="field-label">Kandang/Kolam</div>
+              <div class="input-col-wrap">
+                <div class="red-box-slot has-marquee">
+                  <div class="inside-marquee"><span>Contoh: perbaikan pagar, sekam, kapur kolam</span></div>
+                  <input type="text" class="inp-red" id="tempat-${m.id}" placeholder="Kebutuhan / perbaikan" />
+                </div>
+              </div>
+              <input type="number" class="inp-blue" id="btempat-${m.id}" placeholder="Rp Tempat" min="0" />
+            </div>
+
+            <div class="field-row">
+              <div class="field-label">Perawatan</div>
+              <div class="input-col-wrap">
+                <div class="red-box-slot has-marquee">
+                  <div class="inside-marquee"><span>Contoh: vitamin ternak, obat cacing, 1 sakit</span></div>
+                  <input type="text" class="inp-red" id="rawat-${m.id}" placeholder="Perawatan & sakit" />
+                </div>
+              </div>
+              <input type="number" class="inp-blue" id="brawat-${m.id}" placeholder="Rp Rawat" min="0" />
+            </div>
+
+            <div class="field-row">
+              <div class="field-label">Biaya Tambahan</div>
+              <div class="input-col-wrap">
+                <div class="red-box-slot has-marquee">
+                  <div class="inside-marquee"><span>Contoh: ongkos angkut, karung, listrik/air</span></div>
+                  <input type="text" class="inp-red" id="tambahan-${m.id}" placeholder="Keterangan biaya tambahan" />
+                </div>
+              </div>
+              <input type="number" class="inp-blue" id="btambahan-${m.id}" placeholder="Rp Tambahan" min="0" />
+            </div>
+
+            <div class="field-row">
+              <div class="field-label">Hasil</div>
+              <div class="input-col-wrap">
+                <div class="red-box-slot has-marquee">
+                  <div class="inside-marquee"><span>Contoh: 103, 89, 78, 91, 123, 98 (otomatis dijumlah)</span></div>
+                  <input type="text" class="inp-red" id="hasil-${m.id}" data-regu="${m.id}" placeholder="Contoh: 103, 89, 78, 91, 123, 98" />
+                </div>
+                <span class="sum-bobot-badge" id="sum-bobot-${m.id}">Akumulasi Bobot: 0 kg (0/${jml} data)</span>
+                <span class="prev-weight-badge">${teksKotakHijau}</span>
+              </div>
+              <div class="input-col-wrap">
+                <input type="number" class="inp-blue inp-harga-kg" id="nhasil-${m.id}" data-regu="${m.id}" placeholder="Rp / kg" min="0" />
+                <span class="calc-nilai-badge" id="calc-nilai-${m.id}">Total: Rp 0</span>
+              </div>
+            </div>
+
+            <div class="balance-box ${r.kelasKeseimbangan}">
+              <div class="balance-top">
+                <span>Keseimbangan:</span>
+                <span class="status-pill">${r.labelStatus}</span>
+              </div>
+              <div>${r.detailNominal}</div>
+            </div>
+
+            <button type="button" class="btn-save-regu" onclick="simpanInputRegu('${m.id}')">Simpan Input ${m.regu}</button>
+          </div>
+        `;
+
+        if (m.pleton === "Pleton Peternakan") ternakEl.innerHTML += kartuHTML;
+        if (m.pleton === "Pleton Unggas") unggasEl.innerHTML += kartuHTML;
+        if (m.pleton === "Pleton Perikanan") ikanEl.innerHTML += kartuHTML;
+
+        tbodyRekap.innerHTML += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${m.pleton}</td>
+            <td><strong>${m.regu}</strong></td>
+            <td>${Number(jml).toLocaleString("id-ID")}</td>
+            <td>${r.totalPakanKg} kg</td>
+            <td>${formatRp(r.totalBiayaPakan)}</td>
+            <td>${formatRp(r.totalBiayaRawat)}</td>
+            <td>${formatRp(r.totalBiayaTambahan)}</td>
+            <td>${formatRp(r.totalBiayaTempat + r.totalBiayaRawat)}</td>
+            <td><strong>${formatRp(r.totalPengeluaran)}</strong></td>
+            <td>${r.modePembanding !== "none" ? `${r.bobot2MingguLalu} kg (${r.tgl2MingguLalu})` : "-"}</td>
+            <td>${r.bobotSekarang > 0 ? `${r.bobotSekarang} kg` : "-"}</td>
+            <td>${teksSelisih}</td>
+            <td>${formatRp(r.nilaiBobotSekarang)}</td>
+            <td><strong>${r.labelStatus}</strong></td>
+            <td><strong>${r.nominalKeuntunganKerugian}</strong></td>
+            <td>
+              <button type="button" class="btn-edit" onclick="koreksiReguHasil('${m.id}')">Koreksi</button>
+              <button type="button" class="btn-del" onclick="hapusDataRegu('${m.id}')">Hapus</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      if (stateApp.riwayat.length === 0) {
+        tbodyRiwayat.innerHTML = `<tr><td colspan="16" style="text-align:center; color:#64748b;">Belum ada riwayat input harian. Silakan isi data pada salah satu regu di atas.</td></tr>`;
+      } else {
+        stateApp.riwayat.forEach((row, i) => {
+          const hargaPerKg = Number(row.hargaPerKg) || 0;
+          const totalNilaiRow = hitungNilaiTotalBobot(row.bobotKg, hargaPerKg, row.nilaiBobot);
+          const ketTambahan = row.tambahan && row.tambahan !== "-" ? `${row.tambahan} (${formatRp(row.biayaTambahan || 0)})` : formatRp(row.biayaTambahan || 0);
+          tbodyRiwayat.innerHTML += `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${formatHariTanggal(row.tanggal)}</td>
+              <td>${row.pleton}</td>
+              <td><strong>${row.regu}</strong></td>
+              <td>${Number(row.jumlah).toLocaleString("id-ID")}</td>
+              <td>${row.pakanTeks || "-"}</td>
+              <td>${formatRp(row.biayaPakan)}</td>
+              <td>${row.tempat || "-"}</td>
+              <td>${formatRp(row.biayaTempat)}</td>
+              <td>${row.rawat || "-"}</td>
+              <td>${formatRp(row.biayaRawat)}</td>
+              <td>${ketTambahan}</td>
+              <td>${row.bobotKg > 0 ? `${row.bobotKg} kg` : "-"}</td>
+              <td>${hargaPerKg > 0 ? `${formatRp(hargaPerKg)}/kg` : "-"}</td>
+              <td>${formatRp(totalNilaiRow)}</td>
+              <td><button type="button" class="btn-del" onclick="hapusRiwayat('${row.idLog}')">Hapus</button></td>
+            </tr>
+          `;
+        });
+      }
+
+      sinkronRunningTextInput();
+    }
+
+    function koreksiReguHasil(reguId) {
+      const meta = MASTER_REGU.find(x => x.id === reguId);
+      if (!meta) return;
+
+      const r = hitungRingkasanRegu(reguId);
+      const jmlInput = document.getElementById(`jml-${reguId}`);
+      const hasilInput = document.getElementById(`hasil-${reguId}`);
+      const nilaiInput = document.getElementById(`nhasil-${reguId}`);
+
+      if (jmlInput) jmlInput.value = stateApp.populasi[reguId] ?? meta.jumlahDefault;
+      if (hasilInput) {
+        hasilInput.value = r.bobotSekarang > 0 ? `${r.bobotSekarang} kg` : "";
+      }
+      if (nilaiInput) {
+        const hargaLast = r.timbanganTerakhir?.hargaPerKg || (r.bobotSekarang > 0 ? Math.round((r.timbanganTerakhir?.nilaiBobot || 0) / r.bobotSekarang) : 0);
+        nilaiInput.value = hargaLast > 0 ? hargaLast : "";
+      }
+
+      koreksiTargetIdLog = r.timbanganTerakhir ? r.timbanganTerakhir.idLog : null;
+
+      sinkronRunningTextInput();
+      updatePreviewNilaiBobot(reguId);
+
+      document.querySelectorAll(".regu-card").forEach(c => c.classList.remove("highlight-koreksi"));
+      const cardEl = document.getElementById(`card-${reguId}`);
+      if (cardEl) {
+        cardEl.classList.add("highlight-koreksi");
+        cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (hasilInput) hasilInput.focus();
+
+      alert(`Mode koreksi ${meta.regu} aktif. Ubah bobot/harga per kg lalu klik "Simpan Input ${meta.regu}".`);
+    }
+
+    async function hapusDataRegu(reguId) {
+      const meta = MASTER_REGU.find(x => x.id === reguId);
+      if (!meta) return;
+
+      const yakin = confirm(`Hapus semua data riwayat & hasil untuk ${meta.regu}?`);
+      if (!yakin) return;
+
+      stateApp.riwayat = stateApp.riwayat.filter(item => item.reguId !== reguId);
+      stateApp.populasi[reguId] = meta.jumlahDefault;
+      if (koreksiTargetIdLog) koreksiTargetIdLog = null;
+
+      renderSemua();
+      await simpanKeStorageDanCloud();
+    }
+
+    async function simpanInputRegu(reguId) {
+      const meta = MASTER_REGU.find(x => x.id === reguId);
+      if (!meta) return;
+
+      const rawTanggal = document.getElementById("tgl-aktif").value.trim();
+      const tanggalInput = ddMMyyyyKeISO(rawTanggal);
+      if (!tanggalInput) {
+        alert("Format tanggal harus dd/mm/yyyy (contoh: 06/12/2026) atau pilih lewat tombol kalender.");
+        return;
+      }
+
+      const jumlahBaru = Number(document.getElementById(`jml-${reguId}`).value) || 0;
+      const pakanTeks = document.getElementById(`pakan-${reguId}`).value.trim();
+      const pakanKg = ekstrakTotalKgPakan(pakanTeks);
+      const biayaPakan = Number(document.getElementById(`bpakan-${reguId}`).value) || 0;
+      const tempat = document.getElementById(`tempat-${reguId}`).value.trim() || "-";
+      const biayaTempat = Number(document.getElementById(`btempat-${reguId}`).value) || 0;
+      const rawat = document.getElementById(`rawat-${reguId}`).value.trim() || "-";
+      const biayaRawat = Number(document.getElementById(`brawat-${reguId}`).value) || 0;
+      const tambahan = document.getElementById(`tambahan-${reguId}`).value.trim() || "-";
+      const biayaTambahan = Number(document.getElementById(`btambahan-${reguId}`).value) || 0;
+
+      const parsedBobot = parseDaftarBobot(document.getElementById(`hasil-${reguId}`).value);
+      const bobotKg = parsedBobot.totalKg;
+      const hargaPerKg = Number(document.getElementById(`nhasil-${reguId}`).value) || 0;
+      const nilaiBobot = bobotKg > 0 && hargaPerKg > 0 ? Math.round(bobotKg * hargaPerKg) : 0;
+
+      const adaIsian = (
+        pakanTeks !== "" || biayaPakan > 0 ||
+        (tempat !== "-" && tempat !== "") || biayaTempat > 0 ||
+        (rawat !== "-" && rawat !== "") || biayaRawat > 0 ||
+        (tambahan !== "-" && tambahan !== "") || biayaTambahan > 0 ||
+        bobotKg > 0 || hargaPerKg > 0 ||
+        jumlahBaru !== (stateApp.populasi[reguId] ?? meta.jumlahDefault)
+      );
+
+      if (!adaIsian) {
+        alert("Isi dulu data pakan, kandang/kolam, perawatan, biaya tambahan, atau bobot (kg) sebelum menyimpan.");
+        return;
+      }
+
+      stateApp.populasi[reguId] = jumlahBaru;
+
+      if (koreksiTargetIdLog && bobotKg > 0 && pakanTeks === "" && biayaPakan === 0 && (tempat === "-" || tempat === "") && biayaTempat === 0 && (rawat === "-" || rawat === "") && biayaRawat === 0 && (tambahan === "-" || tambahan === "") && biayaTambahan === 0) {
+        const idxLog = stateApp.riwayat.findIndex(x => x.idLog === koreksiTargetIdLog && x.reguId === reguId);
+        if (idxLog !== -1) {
+          stateApp.riwayat[idxLog].bobotKg = bobotKg;
+          stateApp.riwayat[idxLog].hargaPerKg = hargaPerKg;
+          stateApp.riwayat[idxLog].nilaiBobot = nilaiBobot;
+          stateApp.riwayat[idxLog].jumlah = jumlahBaru;
+          stateApp.riwayat[idxLog].tanggal = tanggalInput;
+          koreksiTargetIdLog = null;
+          renderSemua();
+          await simpanKeStorageDanCloud();
+          alert(`Koreksi hasil ${meta.regu} berhasil disimpan!`);
+          return;
+        }
+      }
+
+      koreksiTargetIdLog = null;
+      stateApp.riwayat.push({
+        idLog: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        tanggal: tanggalInput,
+        reguId: meta.id,
+        pleton: meta.pleton,
+        regu: meta.regu,
+        jumlah: jumlahBaru,
+        pakanTeks,
+        pakanKg,
+        biayaPakan,
+        tempat,
+        biayaTempat,
+        rawat,
+        biayaRawat,
+        tambahan,
+        biayaTambahan,
+        bobotKg,
+        hargaPerKg,
+        nilaiBobot
+      });
+
+      renderSemua();
+      await simpanKeStorageDanCloud();
+      alert(`Input ${meta.regu} (${formatHariTanggal(tanggalInput)}) berhasil disimpan!`);
+    }
+
+    async function hapusRiwayat(idLog) {
+      const target = stateApp.riwayat.find(x => x.idLog === idLog);
+      if (!target) return;
+
+      const yakin = confirm(`Hapus data ${target.regu} pada ${formatHariTanggal(target.tanggal)}? Rekap & biaya akan otomatis diperbarui.`);
+      if (!yakin) return;
+
+      stateApp.riwayat = stateApp.riwayat.filter(x => x.idLog !== idLog);
+      renderSemua();
+      await simpanKeStorageDanCloud();
+    }
+
+    function exportExcel() {
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel belum termuat. Pastikan koneksi internet aktif saat klik Download Excel.");
+        return;
+      }
+
+      const riwayatRows = stateApp.riwayat.map((row, i) => {
+        const hargaPerKg = Number(row.hargaPerKg) || 0;
+        const totalNilaiRow = hitungNilaiTotalBobot(row.bobotKg, hargaPerKg, row.nilaiBobot);
+        return {
+          No: i + 1,
+          "Hari / Tanggal (dd/mm/yyyy)": formatHariTanggal(row.tanggal),
+          Pleton: row.pleton,
+          Regu: row.regu,
+          Jumlah: Number(row.jumlah),
+          "Pakan (Campuran)": row.pakanTeks || "-",
+          "Estimasi Berat Pakan (kg)": row.pakanKg || 0,
+          "Biaya Pakan (Rp)": row.biayaPakan || 0,
+          "Kandang / Kolam": row.tempat || "-",
+          "Biaya Kandang/Kolam (Rp)": row.biayaTempat || 0,
+          "Perawatan & Sakit": row.rawat || "-",
+          "Biaya Perawatan (Rp)": row.biayaRawat || 0,
+          "Keterangan Biaya Tambahan": row.tambahan || "-",
+          "Biaya Tambahan (Rp)": row.biayaTambahan || 0,
+          "Bobot Hasil (kg)": row.bobotKg || 0,
+          "Harga per kg (Rp)": hargaPerKg,
+          "Total Nilai Bobot (Rp)": totalNilaiRow
+        };
+      });
+
+      const rekapHasilRows = MASTER_REGU.map((m, idx) => {
+        const jml = stateApp.populasi[m.id] ?? m.jumlahDefault;
+        const r = hitungRingkasanRegu(m.id);
+        return {
+          No: idx + 1,
+          Pleton: m.pleton,
+          Regu: m.regu,
+          Jumlah: Number(jml),
+          "Akumulasi Pakan (kg)": r.totalPakanKg,
+          "Total Biaya Pakan (Rp)": r.totalBiayaPakan,
+          "Biaya Perawatan (Rp)": r.totalBiayaRawat,
+          "Biaya Tambahan (Rp)": r.totalBiayaTambahan,
+          "Biaya Kandang & Rawat (Rp)": r.totalBiayaTempat + r.totalBiayaRawat,
+          "Total Pengeluaran (Rp)": r.totalPengeluaran,
+          "Timbangan 2 Minggu Lalu (kg)": r.modePembanding !== "none" ? r.bobot2MingguLalu : 0,
+          "Tanggal Timbangan Pembanding (dd/mm/yyyy)": r.tgl2MingguLalu,
+          "Bobot Sekarang (kg)": r.bobotSekarang,
+          "Selisih Bobot (kg)": r.selisihBobot,
+          "Total Nilai Bobot (Rp)": r.nilaiBobotSekarang,
+          "Status Keseimbangan": r.labelStatus,
+          "Nominal Untung / Rugi / Selisih (Rp)": r.selisihNominal,
+          "Keterangan Keuntungan / Kerugian": r.nominalKeuntunganKerugian
+        };
+      });
+
+      const wb = XLSX.utils.book_new();
+      if (riwayatRows.length > 0) {
+        const wsRiwayat = XLSX.utils.json_to_sheet(riwayatRows);
+        XLSX.utils.book_append_sheet(wb, wsRiwayat, "Riwayat Harian");
+      }
+      const wsRekap = XLSX.utils.json_to_sheet(rekapHasilRows);
+      XLSX.utils.book_append_sheet(wb, wsRekap, "Rekap Hasil");
+
+      XLSX.writeFile(wb, "Monitoring_Yon_TP_908P_Ketahanan_Pangan.xlsx");
+    }
+
+    document.addEventListener("input", function(e) {
+      if (!e.target) return;
+      if (e.target.classList.contains("inp-red")) {
+        const slot = e.target.closest(".red-box-slot");
+        if (slot) {
+          slot.classList.toggle("has-value", e.target.value.trim().length > 0);
+        }
+        if (e.target.dataset.regu) {
+          updatePreviewNilaiBobot(e.target.dataset.regu);
+        }
+      }
+      if (e.target.classList.contains("inp-harga-kg") && e.target.dataset.regu) {
+        updatePreviewNilaiBobot(e.target.dataset.regu);
+      }
+      if (e.target.classList.contains("inp-jumlah-regu") && e.target.dataset.regu) {
+        updatePreviewNilaiBobot(e.target.dataset.regu);
+      }
+    });
+
+    const inpTglAktif = document.getElementById("tgl-aktif");
+    const inpKalender = document.getElementById("tgl-kalender");
+
+    inpTglAktif.value = isoKeDDMMYYYY(tanggalHariIniISO());
+    updateTeksTanggal();
+
+    inpTglAktif.addEventListener("input", function() {
+      let digits = this.value.replace(/\D/g, "").slice(0, 8);
+      if (digits.length > 4) {
+        this.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        this.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      } else {
+        this.value = digits;
+      }
+      if (ddMMyyyyKeISO(this.value)) {
+        updateTeksTanggal();
+      }
+    });
+
+    inpTglAktif.addEventListener("change", function() {
+      if (!ddMMyyyyKeISO(this.value)) {
+        this.value = isoKeDDMMYYYY(tanggalHariIniISO());
+      }
+      updateTeksTanggal();
+    });
+
+    inpKalender.addEventListener("change", function() {
+      if (this.value) {
+        inpTglAktif.value = isoKeDDMMYYYY(this.value);
+        updateTeksTanggal();
+      }
+    });
+  </script>
+</body>
+</html>
